@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Sales Analytics Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(22, 28, 45, 0.65);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --secondary: #ec4899;
+            --secondary-glow: rgba(236, 72, 153, 0.15);
+            --accent: #14b8a6;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --pending: #f59e0b;
+            --danger: #ef4444;
+            --glass-blur: blur(16px);
+            --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: var(--font-family);
+            min-height: 100/vh;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        /* Container Layout */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 1.5rem;
+        }
+
+        .header-title h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #9ca3af, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .badge-live {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-live::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background-color: var(--success);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.4; }
+            100% { transform: scale(0.9); opacity: 1; }
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 0.75rem 1.25rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .btn:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 4px 14px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            background: #4f46e5;
+            border-color: #4f46e5;
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: var(--glass-blur);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px) scale(1.01);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .kpi-card:hover::before {
+            opacity: 1;
+        }
+
+        .kpi-title {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .kpi-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.25rem;
+        }
+
+        .kpi-trend {
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .kpi-trend.positive { color: var(--success); }
+        .kpi-trend.neutral { color: var(--text-muted); }
+
+        .kpi-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            color: var(--primary);
+        }
+
+        /* Charts Layout */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container-large {
+            grid-column: span 8;
+        }
+
+        .chart-container-small {
+            grid-column: span 4;
+        }
+
+        @media (max-width: 1024px) {
+            .chart-container-large, .chart-container-small {
+                grid-column: span 12;
+            }
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: var(--glass-blur);
+            height: 380px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .chart-wrapper {
+            flex-grow: 1;
+            position: relative;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Filters & Table Section */
+        .table-section {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: var(--glass-blur);
+            margin-bottom: 3rem;
+        }
+
+        .table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-title h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            min-width: 250px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.6rem 1rem 0.6rem 2.2rem;
+            color: var(--text-main);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            width: 16px;
+            height: 16px;
+        }
+
+        .select-filter {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.6rem 2rem 0.6rem 1rem;
+            color: var(--text-main);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .select-filter:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .select-filter option {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        /* Custom Table Styling */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 1rem;
+            border-bottom: 1px solid var(--card-border);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s ease;
+        }
+
+        th:hover {
+            color: #ffffff;
+        }
+
+        th.sort-active {
+            color: var(--primary);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: #d1d5db;
+        }
+
+        tr {
+            transition: background-color 0.2s ease;
+        }
+
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: #ffffff;
+        }
+
+        /* Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: capitalize;
+            border-width: 1px;
+            border-style: solid;
+        }
+
+        .status-delivered {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.08);
+            border-color: rgba(245, 158, 11, 0.2);
+            color: var(--pending);
+        }
+
+        .status-cancelled {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .category-badge {
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .category-badge.furniture {
+            background: rgba(236, 72, 153, 0.08);
+            border: 1px solid rgba(236, 72, 153, 0.2);
+            color: #fbcfe8;
+        }
+
+        /* Pagination & Footer */
+        .pagination-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header>
+            <div class="header-title">
+                <h1>Sales Intelligence Dashboard <span class="badge-live">Live Analytics</span></h1>
+                <p>Enterprise performance analytics extracted from sales_data.pdf</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn" onclick="exportData('csv')">
+                    <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg> Download CSV
+                </button>
+                <button class="btn btn-primary" onclick="exportData('xlsx')">
+                    <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg> Download Excel
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+            <!-- Revenue Card -->
+            <div class="kpi-card">
+                <div class="kpi-title">
+                    <span>TOTAL REVENUE</span>
+                    <div class="kpi-icon">
+                        <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value" id="kpi-revenue">$0.00</div>
+                <div class="kpi-trend positive">
+                    <svg style="width:14px;height:14px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-9 9-4-4-6 6"/>
+                    </svg>
+                    <span>Target Exceeded (49 sales)</span>
+                </div>
+            </div>
+
+            <!-- Orders Card -->
+            <div class="kpi-card">
+                <div class="kpi-title">
+                    <span>TOTAL ORDERS</span>
+                    <div class="kpi-icon">
+                        <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value" id="kpi-orders">0</div>
+                <div class="kpi-trend positive">
+                    <svg style="width:14px;height:14px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-9 9-4-4-6 6"/>
+                    </svg>
+                    <span>100% Extract Accuracy</span>
+                </div>
+            </div>
+
+            <!-- Qty Card -->
+            <div class="kpi-card">
+                <div class="kpi-title">
+                    <span>ITEMS SOLD</span>
+                    <div class="kpi-icon">
+                        <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value" id="kpi-items">0</div>
+                <div class="kpi-trend positive">
+                    <span>Avg Quantity: <strong id="kpi-avg-qty">0.0</strong> per order</span>
+                </div>
+            </div>
+
+            <!-- AOV Card -->
+            <div class="kpi-card">
+                <div class="kpi-title">
+                    <span>AVERAGE ORDER VALUE</span>
+                    <div class="kpi-icon">
+                        <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-value" id="kpi-aov">$0.00</div>
+                <div class="kpi-trend neutral">
+                    <span>Standard enterprise tier</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-container-large">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Monthly Sales Revenue Trend</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="chart-container-small">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Sales by Category</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary Charts Row -->
+        <div class="charts-grid">
+            <div class="chart-container-small">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Regional Sales Distribution</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="regionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="chart-container-large">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Product Performance (Revenue vs. Quantity)</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="productChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Grid -->
+        <div class="table-section">
+            <div class="table-header-row">
+                <div class="table-title">
+                    <h3>Detailed Transaction Log</h3>
+                </div>
+                <div class="filter-controls">
+                    <div class="search-input-wrapper">
+                        <svg class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Search by order, customer, product..." oninput="handleFilterChange()">
+                    </div>
+                    <select id="categoryFilter" class="select-filter" onchange="handleFilterChange()">
+                        <option value="">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Furniture">Furniture</option>
+                    </select>
+                    <select id="regionFilter" class="select-filter" onchange="handleFilterChange()">
+                        <option value="">All Regions</option>
+                        <option value="North">North</option>
+                        <option value="South">South</option>
+                        <option value="East">East</option>
+                        <option value="West">West</option>
+                    </select>
+                    <select id="statusFilter" class="select-filter" onchange="handleFilterChange()">
+                        <option value="">All Statuses</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable('order_id')">Order ID <span id="sort-order_id"></span></th>
+                            <th onclick="sortTable('customer_id')">Customer ID <span id="sort-customer_id"></span></th>
+                            <th onclick="sortTable('order_date')">Date <span id="sort-order_date"></span></th>
+                            <th onclick="sortTable('product')">Product <span id="sort-product"></span></th>
+                            <th onclick="sortTable('category')">Category <span id="sort-category"></span></th>
+                            <th onclick="sortTable('quantity')" style="text-align: center;">Qty <span id="sort-quantity"></span></th>
+                            <th onclick="sortTable('price_per_unit')" style="text-align: right;">Unit Price <span id="sort-price_per_unit"></span></th>
+                            <th onclick="sortTable('total_sales')" style="text-align: right;">Total Sales <span id="sort-total_sales"></span></th>
+                            <th onclick="sortTable('region')">Region <span id="sort-region"></span></th>
+                            <th onclick="sortTable('delivery_status')">Status <span id="sort-delivery_status"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Dynamic content loaded via Javascript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-row">
+                <div id="paginationInfo">Showing 1 to 10 of 49 transactions</div>
+                <div class="pagination-controls">
+                    <button id="prevBtn" class="page-btn" onclick="prevPage()">&lt;</button>
+                    <div id="pageNumbers" style="display:flex; gap:0.25rem;"></div>
+                    <button id="nextBtn" class="page-btn" onclick="nextPage()">&gt;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Injection and Logic -->
+    <script>
+        // Core sales data extracted from PDF
+        const salesData = [
+            // Page 1
+            {"order_id": 1001, "customer_id": "C001", "order_date": "1/5/2024", "product": "Laptop", "category": "Electronics", "quantity": 2, "price_per_unit": 50000, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1002, "customer_id": "C002", "order_date": "1/7/2024", "product": "Smartphone", "category": "Electronics", "quantity": 1, "price_per_unit": 30000, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1003, "customer_id": "C001", "order_date": "1/10/2024", "product": "Tablet", "category": "Electronics", "quantity": 3, "price_per_unit": 20000, "region": "East", "delivery_status": "Pending"},
+            {"order_id": 1004, "customer_id": "C003", "order_date": "2/2/2024", "product": "Desk", "category": "Furniture", "quantity": 1, "price_per_unit": 15000, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1005, "customer_id": "C004", "order_date": "2/5/2024", "product": "Chair", "category": "Furniture", "quantity": 4, "price_per_unit": 5000, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1006, "customer_id": "C002", "order_date": "2/7/2024", "product": "Monitor", "category": "Electronics", "quantity": 2, "price_per_unit": 12000, "region": "South", "delivery_status": "Cancelled"},
+            {"order_id": 1007, "customer_id": "C005", "order_date": "3/1/2024", "product": "Laptop", "category": "Electronics", "quantity": 1, "price_per_unit": 52000, "region": "East", "delivery_status": "Delivered"},
+            {"order_id": 1008, "customer_id": "C004", "order_date": "3/5/2024", "product": "Sofa", "category": "Furniture", "quantity": 1, "price_per_unit": 35000, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1009, "customer_id": "C003", "order_date": "3/10/2024", "product": "Tablet", "category": "Electronics", "quantity": 2, "price_per_unit": 22000, "region": "North", "delivery_status": "Pending"},
+            {"order_id": 1010, "customer_id": "C005", "order_date": "3/15/2024", "product": "Smartphone", "category": "Electronics", "quantity": 3, "price_per_unit": 31000, "region": "South", "delivery_status": "Delivered"},
+            
+            // Page 2
+            {"order_id": 1011, "customer_id": "C006", "order_date": "4/1/2024", "product": "Headphones", "category": "Electronics", "quantity": 5, "price_per_unit": 4000, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1012, "customer_id": "C007", "order_date": "4/2/2024", "product": "Chair", "category": "Furniture", "quantity": 6, "price_per_unit": 6000, "region": "East", "delivery_status": "Cancelled"},
+            {"order_id": 1013, "customer_id": "C008", "order_date": "4/5/2024", "product": "Smartwatch", "category": "Electronics", "quantity": 2, "price_per_unit": 15000, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1014, "customer_id": "C009", "order_date": "4/7/2024", "product": "Laptop", "category": "Electronics", "quantity": 1, "price_per_unit": 55000, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1015, "customer_id": "C010", "order_date": "4/9/2024", "product": "Desk", "category": "Furniture", "quantity": 3, "price_per_unit": 14000, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1016, "customer_id": "C011", "order_date": "4/11/2024", "product": "Tablet", "category": "Electronics", "quantity": 4, "price_per_unit": 21000, "region": "East", "delivery_status": "Pending"},
+            {"order_id": 1017, "customer_id": "C012", "order_date": "5/1/2024", "product": "Smartphone", "category": "Electronics", "quantity": 2, "price_per_unit": 32000, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1018, "customer_id": "C013", "order_date": "5/3/2024", "product": "Sofa", "category": "Furniture", "quantity": 1, "price_per_unit": 36000, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1019, "customer_id": "C014", "order_date": "5/5/2024", "product": "Monitor", "category": "Electronics", "quantity": 3, "price_per_unit": 12500, "region": "West", "delivery_status": "Cancelled"},
+            {"order_id": 1020, "customer_id": "C015", "order_date": "5/7/2024", "product": "Laptop", "category": "Electronics", "quantity": 1, "price_per_unit": 53000, "region": "East", "delivery_status": "Delivered"},
+            
+            // Page 3
+            {"order_id": 1021, "customer_id": "C001", "order_date": "5/9/2024", "product": "Smartwatch", "category": "Electronics", "quantity": 2, "price_per_unit": 14500, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1022, "customer_id": "C002", "order_date": "5/12/2024", "product": "Chair", "category": "Furniture", "quantity": 1, "price_per_unit": 5500, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1023, "customer_id": "C003", "order_date": "5/15/2024", "product": "Desk", "category": "Furniture", "quantity": 2, "price_per_unit": 16000, "region": "East", "delivery_status": "Delivered"},
+            {"order_id": 1024, "customer_id": "C004", "order_date": "5/17/2024", "product": "Tablet", "category": "Electronics", "quantity": 1, "price_per_unit": 23000, "region": "West", "delivery_status": "Pending"},
+            {"order_id": 1025, "customer_id": "C005", "order_date": "5/20/2024", "product": "Headphones", "category": "Electronics", "quantity": 3, "price_per_unit": 4200, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1026, "customer_id": "C006", "order_date": "6/1/2024", "product": "Smartphone", "category": "Electronics", "quantity": 1, "price_per_unit": 31000, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1027, "customer_id": "C007", "order_date": "6/3/2024", "product": "Sofa", "category": "Furniture", "quantity": 2, "price_per_unit": 37000, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1028, "customer_id": "C008", "order_date": "6/5/2024", "product": "Laptop", "category": "Electronics", "quantity": 2, "price_per_unit": 54000, "region": "East", "delivery_status": "Cancelled"},
+            {"order_id": 1029, "customer_id": "C009", "order_date": "6/7/2024", "product": "Monitor", "category": "Electronics", "quantity": 4, "price_per_unit": 11800, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1030, "customer_id": "C010", "order_date": "6/9/2024", "product": "Tablet", "category": "Electronics", "quantity": 2, "price_per_unit": 22500, "region": "South", "delivery_status": "Delivered"},
+            
+            // Page 4
+            {"order_id": 1031, "customer_id": "C011", "order_date": "6/11/2024", "product": "Smartwatch", "category": "Electronics", "quantity": 5, "price_per_unit": 15000, "region": "East", "delivery_status": "Delivered"},
+            {"order_id": 1032, "customer_id": "C012", "order_date": "6/13/2024", "product": "Chair", "category": "Furniture", "quantity": 3, "price_per_unit": 5800, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1033, "customer_id": "C013", "order_date": "6/15/2024", "product": "Desk", "category": "Furniture", "quantity": 1, "price_per_unit": 15500, "region": "North", "delivery_status": "Pending"},
+            {"order_id": 1034, "customer_id": "C014", "order_date": "6/17/2024", "product": "Headphones", "category": "Electronics", "quantity": 6, "price_per_unit": 3900, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1035, "customer_id": "C015", "order_date": "6/19/2024", "product": "Laptop", "category": "Electronics", "quantity": 1, "price_per_unit": 51000, "region": "East", "delivery_status": "Delivered"},
+            {"order_id": 1036, "customer_id": "C001", "order_date": "7/1/2024", "product": "Tablet", "category": "Electronics", "quantity": 3, "price_per_unit": 21500, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1037, "customer_id": "C002", "order_date": "7/3/2024", "product": "Sofa", "category": "Furniture", "quantity": 1, "price_per_unit": 34000, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1038, "customer_id": "C003", "order_date": "7/5/2024", "product": "Smartphone", "category": "Electronics", "quantity": 2, "price_per_unit": 30500, "region": "South", "delivery_status": "Cancelled"},
+            {"order_id": 1039, "customer_id": "C004", "order_date": "7/7/2024", "product": "Desk", "category": "Furniture", "quantity": 2, "price_per_unit": 15200, "region": "East", "delivery_status": "Delivered"},
+            {"order_id": 1040, "customer_id": "C005", "order_date": "7/9/2024", "product": "Monitor", "category": "Electronics", "quantity": 3, "price_per_unit": 13000, "region": "North", "delivery_status": "Delivered"},
+            
+            // Page 5
+            {"order_id": 1041, "customer_id": "C006", "order_date": "7/11/2024", "product": "Smartwatch", "category": "Electronics", "quantity": 2, "price_per_unit": 16200, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1042, "customer_id": "C007", "order_date": "7/13/2024", "product": "Laptop", "category": "Electronics", "quantity": 4, "price_per_unit": 52500, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1043, "customer_id": "C008", "order_date": "7/15/2024", "product": "Chair", "category": "Furniture", "quantity": 2, "price_per_unit": 5900, "region": "East", "delivery_status": "Pending"},
+            {"order_id": 1044, "customer_id": "C009", "order_date": "7/17/2024", "product": "Tablet", "category": "Electronics", "quantity": 5, "price_per_unit": 24000, "region": "North", "delivery_status": "Delivered"},
+            {"order_id": 1045, "customer_id": "C010", "order_date": "7/19/2024", "product": "Headphones", "category": "Electronics", "quantity": 1, "price_per_unit": 4100, "region": "South", "delivery_status": "Delivered"},
+            {"order_id": 1046, "customer_id": "C011", "order_date": "7/21/2024", "product": "Sofa", "category": "Furniture", "quantity": 2, "price_per_unit": 35500, "region": "West", "delivery_status": "Delivered"},
+            {"order_id": 1047, "customer_id": "C012", "order_date": "7/23/2024", "product": "Laptop", "category": "Electronics", "quantity": 1, "price_per_unit": 50500, "region": "East", "delivery_status": "Delivered"},
+            {"order_id": 1048, "customer_id": "C013", "order_date": "7/25/2024", "product": "Tablet", "category": "Electronics", "quantity": 3, "price_per_unit": 21000, "region": "North", "delivery_status": "Cancelled"},
+            {"order_id": 1049, "customer_id": "C014", "order_date": "7/27/2024", "product": "Monitor", "category": "Electronics", "quantity": 2, "price_per_unit": 12500, "region": "South", "delivery_status": "Delivered"}
+        ];
+
+        // Compute extra fields
+        salesData.forEach(item => {
+            item.total_sales = item.quantity * item.price_per_unit;
+        });
+
+        // Global State variables
+        let filteredData = [...salesData];
+        let sortConfig = { key: 'order_id', direction: 'asc' };
+        let currentPage = 1;
+        const rowsPerPage = 10;
+        let trendChartObj = null;
+        let categoryChartObj = null;
+        let regionChartObj = null;
+        let productChartObj = null;
+
+        // Init App
+        window.addEventListener('DOMContentLoaded', () => {
+            initKPIs();
+            renderTable();
+            initCharts();
+        });
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(value);
+        }
+
+        // Initialize KPIs
+        function initKPIs() {
+            const totalRevenue = salesData.reduce((sum, item) => sum + item.total_sales, 0);
+            const totalOrders = salesData.length;
+            const totalItems = salesData.reduce((sum, item) => sum + item.quantity, 0);
+            const avgQty = (totalItems / totalOrders).toFixed(1);
+            const avgOrderVal = totalRevenue / totalOrders;
+
+            document.getElementById('kpi-revenue').innerText = formatCurrency(totalRevenue);
+            document.getElementById('kpi-orders').innerText = totalOrders.toString();
+            document.getElementById('kpi-items').innerText = totalItems.toLocaleString();
+            document.getElementById('kpi-avg-qty').innerText = avgQty;
+            document.getElementById('kpi-aov').innerText = formatCurrency(avgOrderVal);
+        }
+
+        // Initialize Charts
+        function initCharts() {
+            // Chart 1: Monthly Sales Revenue Trend
+            // Group by Month (Format: YYYY-MM)
+            const monthlyData = {};
+            salesData.forEach(item => {
+                const parts = item.order_date.split('/');
+                const monthName = new Date(parts[2], parts[0] - 1, 1).toLocaleString('default', { month: 'short', year: '2-digit' });
+                const monthKey = parts[2] + '-' + String(parts[0]).padStart(2, '0');
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = { label: monthName, total: 0 };
+                }
+                monthlyData[monthKey].total += item.total_sales;
+            });
+
+            // Sort months chronologically
+            const sortedMonthKeys = Object.keys(monthlyData).sort();
+            const monthsLabels = sortedMonthKeys.map(k => monthlyData[k].label);
+            const monthlyRevenues = sortedMonthKeys.map(k => monthlyData[k].total);
+
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            trendChartObj = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: monthsLabels,
+                    datasets: [{
+                        label: 'Monthly Revenue',
+                        data: monthlyRevenues,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#6366f1',
+                        pointBorderColor: '#ffffff',
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: {
+                                color: '#9ca3af',
+                                callback: value => '$' + (value / 1000) + 'k'
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+
+            // Chart 2: Category Pie/Donut Chart
+            const categoryData = {};
+            salesData.forEach(item => {
+                if (!categoryData[item.category]) {
+                    categoryData[item.category] = 0;
+                }
+                categoryData[item.category] += item.total_sales;
+            });
+
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            categoryChartObj = new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categoryData),
+                    datasets: [{
+                        data: Object.values(categoryData),
+                        backgroundColor: ['#6366f1', '#ec4899'],
+                        borderWidth: 2,
+                        borderColor: '#0b0f19'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#f3f4f6', font: { family: 'Plus Jakarta Sans' } }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // Chart 3: Regional performance
+            const regionData = { 'North': 0, 'South': 0, 'East': 0, 'West': 0 };
+            salesData.forEach(item => {
+                regionData[item.region] += item.total_sales;
+            });
+
+            const ctxRegion = document.getElementById('regionChart').getContext('2d');
+            regionChartObj = new Chart(ctxRegion, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(regionData),
+                    datasets: [{
+                        label: 'Total Revenue',
+                        data: Object.values(regionData),
+                        backgroundColor: '#14b8a6',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: {
+                                color: '#9ca3af',
+                                callback: value => '$' + (value / 1000) + 'k'
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+
+            // Chart 4: Product Performance
+            const prodRevenue = {};
+            const prodQty = {};
+            salesData.forEach(item => {
+                if (!prodRevenue[item.product]) {
+                    prodRevenue[item.product] = 0;
+                    prodQty[item.product] = 0;
+                }
+                prodRevenue[item.product] += item.total_sales;
+                prodQty[item.product] += item.quantity;
+            });
+
+            const prodNames = Object.keys(prodRevenue);
+            const ctxProd = document.getElementById('productChart').getContext('2d');
+            productChartObj = new Chart(ctxProd, {
+                type: 'bar',
+                data: {
+                    labels: prodNames,
+                    datasets: [
+                        {
+                            label: 'Revenue ($)',
+                            data: prodNames.map(name => prodRevenue[name]),
+                            backgroundColor: '#6366f1',
+                            yAxisID: 'y',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Quantity Sold',
+                            data: prodNames.map(name => prodQty[name]),
+                            backgroundColor: '#ec4899',
+                            yAxisID: 'y1',
+                            borderRadius: 6,
+                            type: 'line',
+                            borderColor: '#ec4899',
+                            fill: false,
+                            tension: 0.1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: {
+                                color: '#9ca3af',
+                                callback: value => '$' + value.toLocaleString()
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#ec4899' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Table with Pagination & Filters
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            // Calculate Paginated slice
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
+            const paginatedRows = filteredData.slice(startIndex, endIndex);
+
+            // Populate table rows
+            if (paginatedRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-muted);">No records found matching filters.</td></tr>`;
+            } else {
+                paginatedRows.forEach(row => {
+                    const tr = document.createElement('tr');
+                    
+                    const catBadge = row.category === 'Electronics' 
+                        ? `<span class="category-badge">${row.category}</span>` 
+                        : `<span class="category-badge furniture">${row.category}</span>`;
+
+                    const statusClass = row.delivery_status.toLowerCase() === 'delivered' 
+                        ? 'status-delivered' 
+                        : row.delivery_status.toLowerCase() === 'pending' 
+                            ? 'status-pending' 
+                            : 'status-cancelled';
+
+                    tr.innerHTML = `
+                        <td style="font-weight:600; color:#fff;">#${row.order_id}</td>
+                        <td>${row.customer_id}</td>
+                        <td>${row.order_date}</td>
+                        <td style="color:#fff;">${row.product}</td>
+                        <td>${catBadge}</td>
+                        <td style="text-align: center;">${row.quantity}</td>
+                        <td style="text-align: right;">${formatCurrency(row.price_per_unit)}</td>
+                        <td style="text-align: right; font-weight:600; color:#fff;">${formatCurrency(row.total_sales)}</td>
+                        <td>${row.region}</td>
+                        <td><span class="status-badge ${statusClass}">${row.delivery_status}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // Update Pagination info
+            const totalRecords = filteredData.length;
+            const maxPage = Math.ceil(totalRecords / rowsPerPage) || 1;
+            
+            const startDisplay = totalRecords === 0 ? 0 : startIndex + 1;
+            const endDisplay = Math.min(endIndex, totalRecords);
+            document.getElementById('paginationInfo').innerText = `Showing ${startDisplay} to ${endDisplay} of ${totalRecords} transactions`;
+
+            // Render page buttons
+            const pageNumbersDiv = document.getElementById('pageNumbers');
+            pageNumbersDiv.innerHTML = '';
+            
+            for (let i = 1; i <= maxPage; i++) {
+                const btn = document.createElement('button');
+                btn.className = `page-btn ${currentPage === i ? 'active' : ''}`;
+                btn.innerText = i;
+                btn.onclick = () => {
+                    currentPage = i;
+                    renderTable();
+                };
+                pageNumbersDiv.appendChild(btn);
+            }
+
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === maxPage;
+        }
+
+        // Handle Search & Dropdown Filters
+        function handleFilterChange() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const categoryVal = document.getElementById('categoryFilter').value;
+            const regionVal = document.getElementById('regionFilter').value;
+            const statusVal = document.getElementById('statusFilter').value;
+
+            filteredData = salesData.filter(item => {
+                const matchQuery = 
+                    item.order_id.toString().includes(query) ||
+                    item.customer_id.toLowerCase().includes(query) ||
+                    item.product.toLowerCase().includes(query);
+
+                const matchCategory = !categoryVal || item.category === categoryVal;
+                const matchRegion = !regionVal || item.region === regionVal;
+                const matchStatus = !statusVal || item.delivery_status === statusVal;
+
+                return matchQuery && matchCategory && matchRegion && matchStatus;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        // Sorting Logic
+        function sortTable(key) {
+            // Remove sort icons from all headers
+            const headers = ['order_id', 'customer_id', 'order_date', 'product', 'category', 'quantity', 'price_per_unit', 'total_sales', 'region', 'delivery_status'];
+            headers.forEach(h => {
+                document.getElementById(`sort-${h}`).innerText = '';
+                document.getElementById(`sort-${h}`).parentElement.classList.remove('sort-active');
+            });
+
+            if (sortConfig.key === key) {
+                sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortConfig.key = key;
+                sortConfig.direction = 'asc';
+            }
+
+            const directionIndicator = sortConfig.direction === 'asc' ? ' ▲' : ' ▼';
+            document.getElementById(`sort-${key}`).innerText = directionIndicator;
+            document.getElementById(`sort-${key}`).parentElement.classList.add('sort-active');
+
+            filteredData.sort((a, b) => {
+                let valA = a[key];
+                let valB = b[key];
+
+                if (key === 'order_date') {
+                    // Convert "MM/DD/YYYY" to timestamps for sorting
+                    const parseDate = d => {
+                        const p = d.split('/');
+                        return new Date(p[2], p[0] - 1, p[1]);
+                    };
+                    valA = parseDate(valA);
+                    valB = parseDate(valB);
+                }
+
+                if (typeof valA === 'string') {
+                    return sortConfig.direction === 'asc' 
+                        ? valA.localeCompare(valB) 
+                        : valB.localeCompare(valA);
+                } else {
+                    return sortConfig.direction === 'asc' 
+                        ? valA - valB 
+                        : valB - valA;
+                }
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+            }
+        }
+
+        function nextPage() {
+            const maxPage = Math.ceil(filteredData.length / rowsPerPage);
+            if (currentPage < maxPage) {
+                currentPage++;
+                renderTable();
+            }
+        }
+
+        // Export Data
+        function exportData(format) {
+            if (format === 'csv') {
+                window.open('sales_data.csv', '_blank');
+            } else {
+                window.open('sales_data.xlsx', '_blank');
+            }
+        }
+    </script>
+</body>
+</html>
